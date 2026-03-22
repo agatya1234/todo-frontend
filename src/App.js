@@ -6,6 +6,9 @@ function App() {
   const [todos, setTodos] = useState([]);
   const [title, setTitle] = useState("");
 
+  const [loading, setLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+
   const getTodos = async () => {
     const res = await fetch(API_URL);
     const data = await res.json();
@@ -19,6 +22,8 @@ function App() {
   const addTodo = async () => {
     if (!title) return;
 
+    setLoading(true);
+
     await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -26,16 +31,23 @@ function App() {
     });
 
     setTitle("");
-    getTodos();
+    await getTodos();
+    setLoading(false);
   };
 
+  // ❌ Delete with loader
   const deleteTodo = async (id) => {
+    setDeletingId(id);
+
     await fetch(`${API_URL}/${id}`, {
       method: "DELETE",
     });
-    getTodos();
+
+    await getTodos();
+    setDeletingId(null);
   };
 
+  // ✅ Toggle
   const toggleTodo = async (todo) => {
     await fetch(`${API_URL}/${todo._id}`, {
       method: "PUT",
@@ -59,21 +71,23 @@ function App() {
             placeholder="Enter your task..."
           />
           <button style={styles.addBtn} onClick={addTodo}>
-            Add
+            {loading ? (
+              <>
+                <span className="loader"></span> Adding
+              </>
+            ) : (
+              "Add"
+            )}
           </button>
         </div>
 
         {/* Todo List */}
-        <div>
+        <ul>
           {todos.map((todo) => (
-            <div key={todo._id} style={styles.todoItem}>
+            <li key={todo._id} className="todo">
               <span
                 onClick={() => toggleTodo(todo)}
-                style={{
-                  ...styles.todoText,
-                  textDecoration: todo.completed ? "line-through" : "none",
-                  color: todo.completed ? "#aaa" : "#333",
-                }}
+                className={todo.completed ? "done" : ""}
               >
                 {todo.title}
               </span>
@@ -81,12 +95,19 @@ function App() {
               <button
                 style={styles.deleteBtn}
                 onClick={() => deleteTodo(todo._id)}
+                disabled={deletingId === todo._id}
               >
-                ❌
+                {deletingId === todo._id ? (
+                  <>
+                    <span className="loader"></span> Deleting
+                  </>
+                ) : (
+                  "Delete"
+                )}
               </button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   );
@@ -100,6 +121,13 @@ const styles = {
     alignItems: "center",
     background: "linear-gradient(135deg, #667eea, #764ba2)",
     fontFamily: "Arial",
+  },
+  todo:{
+    display: "flex",
+    flexDirection:'row',
+    gap:20,
+    justifyContent: "center",
+    alignItems: "center",
   },
   card: {
     background: "#fff",
@@ -131,6 +159,10 @@ const styles = {
     padding: "10px 15px",
     borderRadius: "8px",
     cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px"
   },
   todoItem: {
     display: "flex",
@@ -143,10 +175,16 @@ const styles = {
     cursor: "pointer",
   },
   deleteBtn: {
-    background: "transparent",
+    background: "#ff4d4f",
+    color: "#fff",
     border: "none",
+    padding: "6px 10px",
+    borderRadius: "6px",
     cursor: "pointer",
-    fontSize: "16px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: "40px"
   },
 };
 
